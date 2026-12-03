@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AERO-EXO STARK MK-IV // Sculpted 3D Armor &amp; J.A.R.V.I.S. Lab</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 46% 42%,#131c2b 0%,#070b12 58%,#030508 100%);color:#e6f0ff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;user-select:none}
+body.light-mode{background:radial-gradient(circle at 46% 42%,#f7f3ea 0%,#ede6d6 65%,#e2d8c3 100%);color:#18202c}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#viewport-container{position:fixed;inset:0;width:100vw;height:100vh;cursor:grab}
+#viewport-container:active{cursor:grabbing}
+canvas{display:block;width:100%;height:100%}
+.stark-panel{background:rgba(8,13,22,.82);backdrop-filter:blur(16px);border:1px solid rgba(56,232,255,.22);box-shadow:0 14px 40px rgba(0,0,0,.58)}
+body.light-mode .stark-panel{background:rgba(250,247,240,.9);border:1px solid rgba(24,32,44,.18);color:#18202c}
+.muted-txt{color:#8da6c4}body.light-mode .muted-txt{color:#526072}
+.divider-line{border-color:rgba(56,232,255,.15)}body.light-mode .divider-line{border-color:rgba(24,32,44,.12)}
+.stark-btn{transition:all .15s ease;border:1px solid rgba(148,163,184,.22);background:rgba(18,28,44,.65);color:#cbd5e1}
+.stark-btn:hover{background:rgba(30,48,74,.85);border-color:rgba(56,232,255,.45);color:#f8fafc}
+.stark-btn.active{background:rgba(14,165,233,.24);border-color:rgba(56,232,255,.85);color:#e0f7ff;box-shadow:0 0 14px rgba(56,232,255,.22)}
+body.light-mode .stark-btn{border:1px solid rgba(24,32,44,.16);background:rgba(255,255,255,.75);color:#1e293b}
+body.light-mode .stark-btn.active{background:#18202c;border-color:#18202c;color:#faf7f0;box-shadow:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:rgba(148,163,184,.25);border-radius:999px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#38e8ff;border:2px solid #060a12;cursor:pointer}
+#toast{transition:opacity .25s ease,transform .25s ease}
+</style>
+</head>
+<body>
+<div id="viewport-container"></div>
+<div class="fixed top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none max-w-[calc(100vw-88px)]">
+  <div class="stark-panel rounded-xl px-3.5 py-2 pointer-events-auto flex items-center gap-3">
+    <div class="w-3 h-3 rounded-full bg-cyan-300 shadow-[0_0_12px_#38e8ff] shrink-0"></div>
+    <div class="min-w-0">
+      <div class="flex items-center gap-2">
+        <h1 class="text-xs sm:text-sm font-semibold tracking-wider truncate">AERO-EXO <span class="text-cyan-300 mono">MARK-IV</span></h1>
+        <span class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] mono rounded bg-cyan-400/15 text-cyan-200 border border-cyan-300/30">STARK LAB 3D</span>
+      </div>
+      <p id="stats-bar" class="text-[10px] mono muted-txt truncate">Loading sculpted armor...</p>
+    </div>
+  </div>
+  <div class="stark-panel rounded-xl p-1 pointer-events-auto flex flex-wrap items-center gap-1 w-fit">
+    <button data-cam="hero" class="cam-btn stark-btn active text-[11px] px-2.5 py-1 rounded-lg font-medium">Весь костюм</button>
+    <button data-cam="bust" class="cam-btn stark-btn text-[11px] px-2.5 py-1 rounded-lg font-medium">Шлем &amp; Реактор</button>
+    <button data-cam="wings" class="cam-btn stark-btn text-[11px] px-2.5 py-1 rounded-lg font-medium">Крылья</button>
+    <button data-cam="back" class="cam-btn stark-btn text-[11px] px-2.5 py-1 rounded-lg font-medium">Со спины</button>
+  </div>
+</div>
+<button id="toggle-panel-btn" class="fixed top-3 right-3 z-30 stark-panel rounded-xl px-3 py-2 text-xs font-medium flex items-center gap-1.5"><span>◈</span><span class="hidden sm:inline" id="toggle-panel-label">Скрыть</span></button>
+<aside id="inspector-panel" class="fixed top-14 right-3 bottom-3 z-20 w-72 max-w-[calc(100vw-24px)] stark-panel rounded-2xl p-3 flex flex-col gap-2.5 overflow-y-auto transition-all duration-200">
+  <div>
+    <div class="flex items-center justify-between mb-1.5"><span class="text-[10px] font-semibold uppercase tracking-wider muted-txt">Режим визуализации</span><span id="shader-badge" class="text-[10px] mono text-cyan-300">STARK</span></div>
+    <div class="grid grid-cols-2 gap-1.5">
+      <button data-style="stark" class="style-btn stark-btn active text-[11px] py-1.5 px-2 rounded-lg font-medium">Stark Crimson</button>
+      <button data-style="jarvis" class="style-btn stark-btn text-[11px] py-1.5 px-2 rounded-lg font-medium">J.A.R.V.I.S. Holo</button>
+      <button data-style="titanium" class="style-btn stark-btn text-[11px] py-1.5 px-2 rounded-lg font-medium">Mark-II Титан</button>
+      <button data-style="blueprint" class="style-btn stark-btn text-[11px] py-1.5 px-2 rounded-lg font-medium">Чертёж Ватман</button>
+    </div>
+  </div>
+  <div class="pt-1.5 border-t divider-line">
+    <div class="text-[10px] font-semibold uppercase tracking-wider muted-txt mb-1.5">Поза экзоскелета</div>
+    <div class="grid grid-cols-3 gap-1">
+      <button data-pose="hero" class="pose-btn stark-btn active text-[11px] py-1.5 rounded-lg font-medium">Стойка</button>
+      <button data-pose="flight" class="pose-btn stark-btn text-[11px] py-1.5 rounded-lg font-medium">Полёт</button>
+      <button data-pose="folded" class="pose-btn stark-btn text-[11px] py-1.5 rounded-lg font-medium">Сложен</button>
+    </div>
+  </div>
+  <div class="pt-1.5 border-t divider-line">
+    <div class="text-[10px] font-semibold uppercase tracking-wider muted-txt mb-1.5">Состав узлов</div>
+    <div class="grid grid-cols-3 gap-1">
+      <button data-asm="full" class="asm-btn stark-btn active text-[10.5px] py-1.5 rounded-lg font-medium">Полный</button>
+      <button data-asm="wings" class="asm-btn stark-btn text-[10.5px] py-1.5 rounded-lg font-medium">Крылья</button>
+      <button data-asm="suit" class="asm-btn stark-btn text-[10.5px] py-1.5 rounded-lg font-medium">Костюм</button>
+    </div>
+  </div>
+  <div class="space-y-2.5 pt-1.5 border-t divider-line">
+    <div class="flex items-center justify-between"><span class="text-[10px] font-semibold uppercase tracking-wider muted-txt">Лаборатория / Разбор</span><button id="btn-reset" class="text-[10px] mono underline muted-txt">Сброс (R)</button></div>
+    <div><div class="flex justify-between text-xs mb-0.5"><span>Раскрытие крыльев</span><span id="val-spread" class="mono text-cyan-300">0°</span></div><input id="slider-spread" type="range" min="-28" max="28" step="1" value="0"/></div>
+    <div><div class="flex justify-between text-xs mb-0.5"><span>Угол жалюзи (13 шт.)</span><span id="val-slats" class="mono text-cyan-300">14°</span></div><input id="slider-slats" type="range" min="0" max="60" step="1" value="14"/></div>
+    <div><div class="flex justify-between text-xs mb-0.5"><span>Разбор брони (Explode)</span><span id="val-explode" class="mono text-cyan-300">0%</span></div><input id="slider-explode" type="range" min="0" max="100" step="1" value="0"/></div>
+    <label class="flex items-center justify-between text-xs cursor-pointer"><span>Авто-облёт камеры</span><input id="chk-autorotate" type="checkbox" class="w-4 h-4 accent-cyan-400"/></label>
+  </div>
+  <div class="pt-2 border-t divider-line mt-auto space-y-1.5">
+    <button id="btn-export-png" class="w-full py-2 px-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs">⬇ Сохранить Рендер .PNG (HD)</button>
+    <button id="btn-export-obj" class="stark-btn w-full py-1.5 px-3 rounded-xl font-medium text-xs">⬇ Экспорт 3D .OBJ (для Blender)</button>
+    <p class="text-[10px] muted-txt text-center">1–4: стили · Q/W/E: позы · R: сброс</p>
+  </div>
+</aside>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 stark-panel rounded-xl px-4 py-2 text-xs text-cyan-200 opacity-0 pointer-events-none translate-y-2">Готово</div>
+<script>
+(function(){
+"use strict";
+const container=document.getElementById("viewport-container"),scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(34,window.innerWidth/window.innerHeight,0.1,160);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;container.appendChild(renderer.domElement);
+
+function createEnv(){
+  const pmrem=new THREE.PMREMGenerator(renderer);pmrem.compileCubemapShader();
+  const es=new THREE.Scene();es.background=new THREE.Color(0x03050a);
+  const box=(w,h,p,rgb)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(rgb[0],rgb[1],rgb[2]),side:THREE.DoubleSide}));m.position.set(p[0],p[1],p[2]);m.lookAt(0,0,0);es.add(m);};
+  box(15,3.6,[0,10,3],[6.2,6.5,7.2]);box(6,14,[-10,3,-7],[1.2,4.4,6.8]);box(5,10,[10,4,6],[5.2,3.4,1.7]);box(10,5,[0,6,-12],[2.4,3.2,4.5]);box(20,20,[0,-9,0],[0.22,0.32,0.5]);
+  const rt=pmrem.fromScene(es,0.04);pmrem.dispose();return rt.texture;
+}
+scene.environment=createEnv();
+scene.add(new THREE.HemisphereLight(0xdbeafe,0x0f172a,0.72));
+const kl=new THREE.DirectionalLight(0xfff5e6,2.35);kl.position.set(8,13,10);kl.castShadow=true;scene.add(kl);
+const rl=new THREE.DirectionalLight(0x38bdf8,1.85);rl.position.set(-10,7,-8);scene.add(rl);
+const fl=new THREE.DirectionalLight(0xfde68a,0.75);fl.position.set(7,2,-6);scene.add(fl);
+const reactorLight=new THREE.PointLight(0x38e8ff,2.6,8,2);reactorLight.position.set(0,5.65,1.2);scene.add(reactorLight);
+
+function mkTex(fn,sz){const c=document.createElement("canvas");c.width=c.height=sz;fn(c.getContext("2d"),sz);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+const brushedTex=mkTex((ctx,s)=>{ctx.fillStyle="#555";ctx.fillRect(0,0,s,s);for(let y=0;y<s;y++){const v=56+Math.floor(Math.random()*34);ctx.fillStyle="rgb("+v+","+v+","+v+")";ctx.fillRect(0,y,s,1);}},256);brushedTex.repeat.set(3,3);
+const carbonTex=mkTex((ctx,s)=>{ctx.fillStyle="#3c3c3c";ctx.fillRect(0,0,s,s);for(let y=0;y<s;y+=8)for(let x=0;x<s;x+=8){const a=((x+y)/8)%2===0;ctx.fillStyle=a?"#666":"#2a2a2a";ctx.fillRect(x,y,7,4);ctx.fillStyle=a?"#2a2a2a":"#585858";ctx.fillRect(x,y+4,7,4);}},64);carbonTex.repeat.set(10,10);
+const glowTex=mkTex((ctx,s)=>{const g=ctx.createRadialGradient(64,64,2,64,64,64);g.addColorStop(0,"rgba(235,254,255,1)");g.addColorStop(0.25,"rgba(56,232,255,0.72)");g.addColorStop(0.55,"rgba(14,165,233,0.22)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(0,0,s,s);},128);
+
+const starkMats={
+  crimson:new THREE.MeshPhysicalMaterial({color:0x8f1119,metalness:0.78,roughness:0.22,clearcoat:1.0,clearcoatRoughness:0.05,reflectivity:0.92,envMapIntensity:1.65,side:THREE.DoubleSide}),
+  gold:new THREE.MeshPhysicalMaterial({color:0xd4a84f,metalness:0.94,roughness:0.26,clearcoat:0.25,clearcoatRoughness:0.18,envMapIntensity:1.48,roughnessMap:brushedTex,bumpMap:brushedTex,bumpScale:0.004,side:THREE.DoubleSide}),
+  carbon:new THREE.MeshPhysicalMaterial({color:0x161c28,metalness:0.38,roughness:0.56,clearcoat:0.3,clearcoatRoughness:0.35,envMapIntensity:0.9,bumpMap:carbonTex,bumpScale:0.007,roughnessMap:carbonTex}),
+  chrome:new THREE.MeshPhysicalMaterial({color:0xdde6f0,metalness:0.96,roughness:0.12,envMapIntensity:1.55}),
+  plasma:new THREE.MeshStandardMaterial({color:0xe8fcff,emissive:0x38e8ff,emissiveIntensity:3.1,metalness:0.1,roughness:0.15}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.04,clearcoat:1,transparent:true,opacity:0.22,depthWrite:false})
+};
+const titaniumMats={
+  crimson:new THREE.MeshPhysicalMaterial({color:0x9aa8b8,metalness:0.9,roughness:0.22,clearcoat:0.65,clearcoatRoughness:0.1,envMapIntensity:1.55,roughnessMap:brushedTex,bumpMap:brushedTex,bumpScale:0.004,side:THREE.DoubleSide}),
+  gold:new THREE.MeshPhysicalMaterial({color:0x3e4b5e,metalness:0.86,roughness:0.28,clearcoat:0.35,clearcoatRoughness:0.18,envMapIntensity:1.35,side:THREE.DoubleSide}),
+  carbon:starkMats.carbon,chrome:starkMats.chrome,plasma:starkMats.plasma,glass:starkMats.glass
+};
+const jarvisHoloMat=new THREE.ShaderMaterial({
+  uniforms:{uTime:{value:0},uColorCore:{value:new THREE.Color(0x28d7ff)},uColorRim:{value:new THREE.Color(0xb8f8ff)}},
+  vertexShader:"varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec4 wp=modelMatrix*vec4(position,1.0);vY=wp.y;vec4 mv=viewMatrix*wp;vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}",
+  fragmentShader:"uniform float uTime;uniform vec3 uColorCore;uniform vec3 uColorRim;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(1.0-clamp(abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.35);float sc=mix(0.66,1.0,smoothstep(0.15,0.85,0.5+0.5*sin(vY*38.0-uTime*7.0)));float sw=exp(-pow((vY-(fract(uTime*0.2)*11.5-0.5))*2.2,2.0));float i=(0.14+f*1.18+sw*0.65)*sc*(0.9+0.1*sin(uTime*3.2));vec3 c=mix(uColorCore,uColorRim,clamp(f+sw*0.55,0.0,1.0));gl_FragColor=vec4(c*i,clamp(i*0.88,0.0,1.0));}",
+  transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide
+});
+const blueprintHatchMat=new THREE.ShaderMaterial({
+  uniforms:{uPaper:{value:new THREE.Color(0xf6f1e6)},uShadow:{value:new THREE.Color(0xdad0be)},uInk:{value:new THREE.Color(0x181e28)},uL:{value:new THREE.Vector3(0.55,0.72,0.65).normalize()}},
+  vertexShader:"varying vec3 vN;void main(){vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+  fragmentShader:"uniform vec3 uPaper;uniform vec3 uShadow;uniform vec3 uInk;uniform vec3 uL;varying vec3 vN;void main(){float l=clamp(dot(normalize(vN),uL)*0.55+0.52,0.0,1.0);vec3 b=mix(uShadow,uPaper,smoothstep(0.24,0.78,l));vec2 sc=gl_FragCoord.xy;float h1=l<0.62?smoothstep(0.86,0.96,abs(sin((sc.x+sc.y)*0.68)))*0.42:0.0;float h2=l<0.4?smoothstep(0.84,0.95,abs(sin((sc.x-sc.y)*0.68)))*0.48:0.0;gl_FragColor=vec4(mix(b,uInk,clamp(max(h1,h2)*0.75,0.0,0.75)),1.0);}",
+  polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1
+});
+const edgeHoloMat=new THREE.LineBasicMaterial({color:0x67e8f9,transparent:true,opacity:0.24});
+const edgeInkMat=new THREE.LineBasicMaterial({color:0x181e28,transparent:true,opacity:0.9});
+
+function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+function sculpt(geo,fn){const p=geo.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);fn(v);p.setXYZ(i,v.x,v.y,v.z);}p.needsUpdate=true;geo.computeVertexNormals();return geo;}
+function lathe(pts,samp,segs,ps,pl){const c=new THREE.SplineCurve(pts.map(p=>new THREE.Vector2(Math.max(0.002,p[0]),p[1])));return new THREE.LatheGeometry(c.getPoints(samp||22),segs||32,ps||0,pl||Math.PI*2);}
+
+const tracked=[],edgeOverlays=[],explodable=[],slats=[],pistons=[],halos=[];
+const regExp=(o,v)=>explodable.push({obj:o,basePos:o.position.clone(),offsetVec:v.clone()});
+function mkMesh(geo,role,name,addE,keep){
+  const m=new THREE.Mesh(geo,starkMats[role]||starkMats.crimson);m.name=name;m.castShadow=m.receiveShadow=true;tracked.push({mesh:m,role,keepMat:!!keep});
+  if(addE!==false){const l=new THREE.LineSegments(new THREE.EdgesGeometry(geo,24),edgeHoloMat);l.visible=false;m.add(l);edgeOverlays.push(l);}
+  return m;
+}
+const mkTube=(c,r,s,rs,role,n)=>mkMesh(new THREE.TubeGeometry(c,s,r,rs,false),role,n);
+function mkStrut(a,b,rt,rb,rs,role,n){const d=new THREE.Vector3().subVectors(b,a);const m=mkMesh(new THREE.CylinderGeometry(rt,rb,d.length(),rs),role,n);m.position.copy(a).add(b).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());return m;}
+function mkBridge(cA,cB,t0,t1,st,ht,side,role,n){
+  const pos=[],uvs=[],idx=[],rings=[];
+  for(let i=0;i<=st;i++){const u=i/st,t=t0+(t1-t0)*u,pA=cA.getPoint(t),pB=cB.getPoint(t),nm=new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(pB,pA),cA.getTangent(t)).normalize();if(nm.z<0)nm.negate();rings.push({aF:pA.clone().addScaledVector(nm,ht),bF:pB.clone().addScaledVector(nm,ht),aB:pA.clone().addScaledVector(nm,-ht),bB:pB.clone().addScaledVector(nm,-ht),u});}
+  const q=(v0,v1,v2,v3,u0,u1)=>{const b=pos.length/3;pos.push(v0.x,v0.y,v0.z,v1.x,v1.y,v1.z,v2.x,v2.y,v2.z,v3.x,v3.y,v3.z);uvs.push(0,u0,1,u0,1,u1,0,u1);if(side>0)idx.push(b,b+1,b+2,b,b+2,b+3);else idx.push(b,b+2,b+1,b,b+3,b+2);};
+  for(let i=0;i<st;i++){const r0=rings[i],r1=rings[i+1];q(r0.aF,r0.bF,r1.bF,r1.aF,r0.u,r1.u);q(r0.bB,r0.aB,r1.aB,r1.bB,r0.u,r1.u);q(r0.aB,r0.aF,r1.aF,r1.aB,r0.u,r1.u);q(r0.bF,r0.bB,r1.bB,r1.bF,r0.u,r1.u);}
+  q(rings[0].aB,rings[0].bB,rings[0].bF,rings[0].aF,0,0);q(rings[st].aF,rings[st].bF,rings[st].bB,rings[st].aB,1,1);
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);g.computeVertexNormals();return mkMesh(g,role,n);
+}
+
+const labFloor=new THREE.Group();scene.add(labFloor);
+const ringM=new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:0.22,side:THREE.DoubleSide});
+[1.8,2.75,3.8].forEach((r,i)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r-0.025,r,64),ringM);m.rotation.x=-Math.PI/2;m.position.y=0.01+i*0.002;labFloor.add(m);});
+const fDisk=new THREE.Mesh(new THREE.CircleGeometry(4.2,64),new THREE.MeshStandardMaterial({color:0x090f1a,metalness:0.85,roughness:0.32,transparent:true,opacity:0.72}));fDisk.rotation.x=-Math.PI/2;fDisk.receiveShadow=true;labFloor.add(fDisk);
+
+const suitRoot=new THREE.Group();scene.add(suitRoot);
+const rig={},bodyGroups=[],wingGroups=[];
+const mkJ=(n,p,x,y,z,o)=>{const g=new THREE.Group();g.name=n;g.position.set(x,y,z);g.rotation.order=o||"YXZ";p.add(g);rig[n]=g;return g;};
+
+const pelvis=mkJ("Pelvis",suitRoot,0,3.92,0);const pelV=new THREE.Group();pelvis.add(pelV);bodyGroups.push(pelV);
+pelV.add(mkMesh(sculpt(lathe([[0.18,-0.34],[0.46,-0.14],[0.64,0.1],[0.58,0.34],[0.48,0.42]],20,32),v=>{v.z*=0.72;if(v.z>0&&v.y<0.1)v.z+=0.06*Math.exp(-Math.pow(v.x/0.22,2));}),"crimson","Pelvis_Armor_Belt"));
+pelV.add(mkMesh(sculpt(lathe([[0.5,0.26],[0.63,0.3],[0.56,0.38]],10,32),v=>{v.z*=0.76;}),"gold","Pelvis_Gold_Trim"));
+[-1,1].forEach(s=>{const h=mkMesh(new THREE.SphereGeometry(0.24,18,14),"carbon","Hip_Joint_"+(s>0?"L":"R"));h.position.set(s*0.48,-0.06,0);pelV.add(h);});
+
+const spine=mkJ("Spine",pelvis,0,0.4,0);const spV=new THREE.Group();spine.add(spV);bodyGroups.push(spV);
+spV.add(mkMesh(sculpt(lathe([[0.48,0],[0.45,0.28],[0.52,0.62],[0.64,0.84]],18,28),v=>{v.z*=0.74;}),"carbon","Waist_Carbon_Undersuit"));
+for(let i=0;i<3;i++){const r=0.5+i*0.04;const ab=mkMesh(sculpt(lathe([[r,-0.08],[r+0.04,0],[r,0.08]],8,24,-0.34*Math.PI,0.68*Math.PI),v=>{v.z*=0.78;v.z+=0.05*Math.exp(-Math.pow(v.x/0.25,2));}),i===1?"gold":"crimson","Ab_Plate_"+(i+1));ab.position.y=0.14+i*0.22;spV.add(ab);regExp(ab,new THREE.Vector3(0,0,0.36+i*0.06));}
+
+const chest=mkJ("Chest",spine,0,0.78,0);const chV=new THREE.Group();chest.add(chV);bodyGroups.push(chV);
+chV.add(mkMesh(sculpt(lathe([[0.54,0],[0.76,0.42],[0.84,0.82],[0.56,1.06],[0.28,1.14]],22,32),v=>{v.z*=0.7;if(v.z>0)v.z+=0.1*Math.exp(-Math.pow((v.y-0.62)/0.32,2));}),"carbon","Thorax_Carbon_Core"));
+const chArmor=mkMesh(sculpt(lathe([[0.58,0.04],[0.82,0.44],[0.9,0.8],[0.64,1.04],[0.34,1.1]],26,40,-0.56*Math.PI,1.12*Math.PI),v=>{v.z*=0.74;v.z+=0.16*Math.exp(-Math.pow((v.y-0.64)/0.28,2))*(1-0.3*Math.exp(-Math.pow(v.x/0.18,2)));v.z-=0.14*(1-smoothstep(0.18,0.28,Math.hypot(v.x,v.y-0.64)));}),"crimson","Chest_Pectoral_Armor");
+chV.add(chArmor);regExp(chArmor,new THREE.Vector3(0,0.06,0.58));
+const colM=mkMesh(sculpt(lathe([[0.32,1.02],[0.58,1],[0.78,0.86]],12,32,-0.44*Math.PI,0.88*Math.PI),v=>{v.z*=0.78;v.z+=0.04;}),"gold","Chest_Gold_Collar");chV.add(colM);regExp(colM,new THREE.Vector3(0,0.22,0.35));
+
+const rGrp=new THREE.Group();rGrp.position.set(0,0.64,0.648);chV.add(rGrp);regExp(rGrp,new THREE.Vector3(0,0.04,0.92));
+rGrp.add(mkMesh(new THREE.TorusGeometry(0.21,0.036,14,32),"chrome","Reactor_Bezel"));
+for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2;const cl=mkMesh(new THREE.BoxGeometry(0.03,0.08,0.04),"carbon","Reactor_Coil_"+(i+1),false);cl.position.set(Math.cos(a)*0.16,Math.sin(a)*0.16,0.01);cl.rotation.z=a+Math.PI/2;rGrp.add(cl);}
+rGrp.add(mkMesh(new THREE.TorusGeometry(0.145,0.024,12,28),"plasma","Reactor_Ring",false,true));
+rGrp.add(mkMesh(new THREE.CircleGeometry(0.095,24),"plasma","Reactor_Core",false,true));
+const gl=mkMesh(new THREE.CircleGeometry(0.2,24),"glass","Reactor_Glass",false,true);gl.position.z=0.035;rGrp.add(gl);
+const reactorHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x38e8ff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.78}));reactorHalo.scale.set(1.15,1.15,1);reactorHalo.position.z=0.08;rGrp.add(reactorHalo);halos.push(reactorHalo);
+
+const neck=mkJ("Neck",chest,0,1.1,0.02),head=mkJ("Head",neck,0,0.28,0.02);const hdV=new THREE.Group();head.add(hdV);bodyGroups.push(hdV);
+hdV.add(mkMesh(lathe([[0.22,-0.3],[0.18,-0.14],[0.19,0.02],[0.21,0.14]],12,24),"carbon","Neck_Flex"));
+hdV.add(mkMesh(sculpt(lathe([[0.01,-0.26],[0.22,-0.22],[0.34,-0.06],[0.4,0.14],[0.42,0.36],[0.38,0.56],[0.24,0.72],[0.01,0.78]],28,40),v=>{v.x*=0.82;v.z*=1.08;if(v.y<0.12){const t=Math.min(1,(0.12-v.y)/0.38);v.x*=1-0.34*Math.pow(t,1.25);if(v.z>0)v.z+=0.12*t*v.z;}if(v.z>0){v.z+=0.042*Math.exp(-Math.pow((v.y-0.36)/0.07,2))*Math.cos(Math.min(Math.PI*0.5,Math.abs(v.x)*3.8));v.x+=Math.sign(v.x)*0.032*Math.exp(-Math.pow((v.y-0.14)/0.1,2)-Math.pow((v.z-0.22)/0.14,2));}}),"crimson","Helmet_Shell"));
+const fp=mkMesh(sculpt(lathe([[0.24,-0.18],[0.34,-0.04],[0.4,0.16],[0.42,0.38],[0.37,0.56]],20,28,-0.34*Math.PI,0.68*Math.PI),v=>{v.x*=0.84;v.z*=1.115;if(v.y<0.12){const t=Math.min(1,(0.12-v.y)/0.34);v.x*=1-0.34*Math.pow(t,1.25);v.z+=0.12*t*Math.max(0,v.z);}if(v.y>0.44&&Math.abs(v.x)<0.12)v.y-=0.075*(1-Math.abs(v.x)/0.12);v.z+=0.025;}),"gold","Helmet_Gold_Faceplate");
+hdV.add(fp);regExp(fp,new THREE.Vector3(0,0.08,0.55));
+[-1,1].forEach(s=>{const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(s*0.125,0.022);sh.lineTo(s*0.105,-0.024);sh.lineTo(s*0.01,-0.026);sh.closePath();const e=mkMesh(new THREE.ExtrudeGeometry(sh,{depth:0.02,bevelEnabled:false}),"plasma","Helmet_Eye_"+(s>0?"L":"R"),false,true);e.position.set(s*0.055,0.28,0.478);e.rotation.y=s*0.24;hdV.add(e);});
+
+[-1,1].forEach(s=>{
+  const t=s>0?"L":"R",sh=mkJ("Shoulder_"+t,chest,s*0.96,0.88,0,"ZXY"),aV=new THREE.Group();sh.add(aV);bodyGroups.push(aV);
+  const dlt=mkMesh(sculpt(lathe([[0.04,0.28],[0.28,0.18],[0.34,-0.04],[0.27,-0.26]],16,24),v=>{v.x*=1.05;v.z*=0.92;}),"crimson","Deltoid_"+t);dlt.position.set(s*0.08,0.04,0);dlt.rotation.z=s*-0.22;aV.add(dlt);regExp(dlt,new THREE.Vector3(s*0.5,0.22,0));
+  aV.add(mkMesh(sculpt(lathe([[0.15,-0.18],[0.2,-0.45],[0.19,-0.88],[0.14,-1.24]],16,24),v=>{v.z*=1.08;}),"gold","Bicep_"+t));
+  const el=mkJ("Forearm_"+t,sh,0,-1.34,0,"XYZ"),fV=new THREE.Group();el.add(fV);bodyGroups.push(fV);
+  fV.add(mkMesh(new THREE.SphereGeometry(0.15,16,12),"carbon","Elbow_"+t));
+  fV.add(mkMesh(sculpt(lathe([[0.15,-0.06],[0.19,-0.32],[0.16,-0.78],[0.115,-1.08]],18,24),v=>{v.z*=1.06;if(Math.sign(v.x)===s)v.x+=s*0.035*Math.exp(-Math.pow((v.y+0.45)/0.35,2));}),"crimson","Gauntlet_"+t));
+  const hg=new THREE.SphereGeometry(0.14,16,12);hg.scale(0.85,1.35,0.65);const h=mkMesh(hg,"gold","Hand_"+t);h.position.set(0,-1.24,0.02);fV.add(h);
+  const rp=mkMesh(new THREE.CircleGeometry(0.055,16),"plasma","Repulsor_"+t,false,true);rp.position.set(s*-0.09,-1.24,0.05);rp.rotation.y=s*-Math.PI/2;fV.add(rp);
+});
+
+[-1,1].forEach(s=>{
+  const t=s>0?"L":"R",th=mkJ("Thigh_"+t,pelvis,s*0.46,-0.1,0,"ZXY"),tV=new THREE.Group();th.add(tV);bodyGroups.push(tV);
+  tV.add(mkMesh(sculpt(lathe([[0.2,-1.72],[0.24,-1.18],[0.29,-0.58],[0.27,-0.1]],20,28),v=>{v.z*=1.08;if(v.z>0){v.z+=0.065*Math.exp(-Math.pow((v.y+0.72)/0.45,2));v.z+=0.032*Math.exp(-Math.pow(v.x/0.09,2));}}),"gold","Thigh_"+t));
+  const ts=mkMesh(sculpt(lathe([[0.21,-1.55],[0.27,-0.82],[0.29,-0.22]],14,20,s>0?-0.1*Math.PI:-0.6*Math.PI,0.7*Math.PI),v=>{v.x*=1.06;v.z*=1.12;}),"crimson","Thigh_Shell_"+t);tV.add(ts);regExp(ts,new THREE.Vector3(s*0.35,0,0.25));
+  const sh=mkJ("Shin_"+t,th,0,-1.8,0,"XYZ"),sV=new THREE.Group();sh.add(sV);bodyGroups.push(sV);
+  sV.add(mkMesh(new THREE.SphereGeometry(0.18,16,12),"carbon","Knee_"+t));
+  sV.add(mkMesh(sculpt(lathe([[0.15,-0.18],[0.21,0],[0.16,0.2]],10,18,-0.4*Math.PI,0.8*Math.PI),v=>{v.z+=0.07*Math.exp(-Math.pow(v.x/0.12,2));}),"gold","KneeCap_"+t));
+  sV.add(mkMesh(sculpt(lathe([[0.135,-1.68],[0.165,-1.18],[0.225,-0.58],[0.195,-0.14]],20,28),v=>{v.z*=1.12;if(v.z>0)v.z+=0.055*Math.exp(-Math.pow(v.x/0.075,2));if(v.z<0)v.z-=0.055*Math.exp(-Math.pow((v.y+0.62)/0.38,2));}),"crimson","Shin_"+t));
+  const ft=mkJ("Foot_"+t,sh,0,-1.74,0,"XYZ"),ftV=new THREE.Group();ft.add(ftV);bodyGroups.push(ftV);
+  const bt=mkMesh(sculpt(new THREE.SphereGeometry(0.24,20,14),v=>{v.x*=0.85;v.y=v.y<0?v.y*0.45:v.y*0.72;v.z=v.z>0?v.z*2.55:v.z*1.25;}),"crimson","Boot_"+t);bt.position.set(0,-0.15,0.18);ftV.add(bt);
+  const sg=mkMesh(new THREE.CircleGeometry(0.11,16),"plasma","BootGlow_"+t,false,true);sg.rotation.x=Math.PI/2;sg.position.set(0,-0.26,0.14);ftV.add(sg);
+});
+
+const dorsalPack=mkJ("DorsalPack",chest,0,0.56,-0.58);wingGroups.push(dorsalPack);regExp(dorsalPack,new THREE.Vector3(0,0.1,-0.82));
+dorsalPack.add(mkMesh(sculpt(new THREE.SphereGeometry(0.68,28,20),v=>{v.x*=1.18;v.y*=0.82;v.z*=0.52;if(v.z<0)v.z-=0.08*Math.exp(-Math.pow(v.x/0.35,2));}),"crimson","Dorsal_Pack"));
+[-1,1].forEach(s=>{
+  const t=s>0?"L":"R",nz=mkMesh(new THREE.CylinderGeometry(0.1,0.145,0.28,16),"carbon","Thruster_"+t);nz.position.set(s*0.36,-0.46,-0.06);nz.rotation.z=s*0.18;dorsalPack.add(nz);
+  const jg=mkMesh(new THREE.CircleGeometry(0.105,16),"plasma","JetGlow_"+t,false,true);jg.rotation.x=Math.PI/2;jg.position.set(s*0.39,-0.6,-0.06);dorsalPack.add(jg);
+  const gm=mkMesh(new THREE.CylinderGeometry(0.22,0.22,0.44,20),"gold","Gimbal_"+t);gm.rotation.x=Math.PI/2;gm.position.set(s*0.78,0.08,-0.14);dorsalPack.add(gm);
+});
+
+[1,-1].forEach(side=>{
+  const tag=side>0?"L":"R",piv=mkJ("WingRoot_"+tag,dorsalPack,side*0.78,0.08,-0.18),sc=1.1;
+  const P=(x,y,z)=>new THREE.Vector3(side*x*sc,y*sc,z*sc);
+  const oC=new THREE.CatmullRomCurve3([P(0,-0.04,0),P(0.9,0.32,-0.12),P(1.86,1.12,-0.3),P(2.6,2.28,-0.52),P(2.94,3.62,-0.74),P(2.74,5.08,-0.94)]);
+  const iC=new THREE.CatmullRomCurve3([P(0.02,0.1,0.04),P(0.66,0.58,-0.05),P(1.38,1.4,-0.2),P(2.02,2.48,-0.4),P(2.36,3.72,-0.6),P(2.64,4.98,-0.88)]);
+  const dC=new THREE.CatmullRomCurve3([P(0.02,0.06,0.06),P(0.6,0.9,0.02),P(1.18,1.96,-0.12),P(1.76,3.12,-0.32),P(2.38,4.42,-0.68),P(2.66,5,-0.89)]);
+  const lC=new THREE.CatmullRomCurve3([P(0.06,0.14,0.08),P(0.4,0.98,0.08),P(0.8,1.94,0.01),P(1.28,2.9,-0.16),P(1.88,3.82,-0.4),P(2.5,4.74,-0.76)]);
+  piv.add(mkTube(oC,0.07,38,10,"crimson","Wing_OuterRail_"+tag),mkTube(iC,0.052,34,10,"gold","Wing_InnerRail_"+tag),mkTube(dC,0.06,32,10,"gold","Wing_DiagSpar_"+tag),mkTube(lC,0.056,30,10,"crimson","Wing_Leading_"+tag),mkBridge(oC,dC,0.9,1,4,0.06,side,"crimson","Wingtip_"+tag));
+  for(let i=0;i<7;i++){const t=0.1+(i/6)*0.8,c=mkMesh(new THREE.CylinderGeometry(0.076,0.076,0.15,12),"gold","Wing_Collar_"+tag+"_"+(i+1));c.position.copy(lC.getPoint(t));c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),lC.getTangent(t).normalize());piv.add(c);}
+  const lg=new THREE.Group();piv.add(lg);regExp(lg,new THREE.Vector3(side*0.6,0.08,-0.18));
+  for(let i=0;i<13;i++){
+    const t=0.12+(i/12)*0.8,pO=oC.getPoint(t),pI=iC.getPoint(t),sp=new THREE.Vector3().subVectors(pO,pI),spG=new THREE.Group();
+    spG.position.copy(pO).add(pI).multiplyScalar(0.5);
+    const xA=sp.clone().normalize(),yA=new THREE.Vector3().crossVectors(new THREE.Vector3(0,0,1),xA).normalize(),zA=new THREE.Vector3().crossVectors(xA,yA).normalize();
+    spG.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA,yA,zA));
+    spG.add(mkMesh(new THREE.BoxGeometry(sp.length()*0.94,0.125,0.054),i%3===0?"gold":"crimson","Wing_Louver_"+tag+"_"+(i+1)));
+    if(i%2===0){const sl=mkMesh(new THREE.BoxGeometry(sp.length()*0.65,0.016,0.06),"plasma","Wing_Slit_"+tag+"_"+(i+1),false,true);sl.position.y=-0.025;spG.add(sl);}
+    lg.add(spG);slats.push({innerMesh:spG,baseQuat:spG.quaternion.clone(),side});
+  }
+  const hg=new THREE.Group();piv.add(hg);regExp(hg,new THREE.Vector3(side*0.18,0.06,0.46));
+  [[0.06,0.25,"crimson"],[0.27,0.48,"carbon"],[0.5,0.72,"crimson"],[0.74,0.93,"gold"]].forEach(([a,b,r],i)=>hg.add(mkBridge(lC,dC,a,b,5,0.036,side,r,"Wing_Bay_"+tag+"_"+(i+1))));
+  [[0.07,0.2,"carbon"],[0.44,0.56,"carbon"],[0.78,0.9,"carbon"]].forEach(([a,b,r],i)=>hg.add(mkBridge(dC,iC,a,b,4,0.022,side,r,"Wing_Web_"+tag+"_"+(i+1))));
+  const rTs=[0.2,0.34,0.48,0.62,0.76,0.88];
+  rTs.forEach((t,i)=>{
+    const pL=iC.getPoint(t),pD=dC.getPoint(Math.min(0.96,t+0.02)),pF=lC.getPoint(Math.min(0.96,t));
+    piv.add(mkStrut(pL,pD,0.03,0.03,8,"carbon","Rib_"+tag+"_"+(i+1)),mkStrut(pD,pF,0.024,0.024,8,"chrome","BayRib_"+tag+"_"+(i+1)));
+    const j=mkMesh(new THREE.CylinderGeometry(0.076,0.076,0.14,12),"gold","Servo_"+tag+"_"+(i+1));j.rotation.x=Math.PI/2;j.position.copy(pD);piv.add(j);
+    if(i<rTs.length-1){const pN=iC.getPoint(rTs[i+1]),dr=new THREE.Vector3().subVectors(pN,pD),ln=dr.length(),u=dr.clone().normalize();piv.add(mkStrut(pD,pD.clone().addScaledVector(u,ln*0.56),0.04,0.042,10,"carbon","HydroB_"+tag+"_"+(i+1)));const rd=mkStrut(pD.clone().addScaledVector(u,ln*0.42),pN,0.021,0.021,10,"chrome","HydroR_"+tag+"_"+(i+1));piv.add(rd);pistons.push({rod:rd,basePos:rd.position.clone(),axis:u});}
+  });
+});
+
+let tris=0;tracked.forEach(({mesh})=>{const g=mesh.geometry;tris+=g.index?g.index.count/3:g.attributes.position.count/3;});
+document.getElementById("stats-bar").textContent="Компонентов: "+tracked.length+" · Треуг.: "+Math.round(tris).toLocaleString("ru-RU")+" · Clearcoat PBR";
+
+const D=THREE.MathUtils.degToRad,qF=(x,y,z,o)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(D(x),D(y),D(z),o||"YXZ"));
+const poses={
+  hero:{pelvisY:3.92,rot:{Pelvis:qF(0,0,0),Spine:qF(0,0,0),Chest:qF(0,0,0),Head:qF(0,0,0),Shoulder_L:qF(0,0,15,"ZXY"),Shoulder_R:qF(0,0,-15,"ZXY"),Forearm_L:qF(-16,0,0,"XYZ"),Forearm_R:qF(-16,0,0,"XYZ"),Thigh_L:qF(0,5,5,"ZXY"),Thigh_R:qF(0,-5,-5,"ZXY"),Shin_L:qF(4,0,0,"XYZ"),Shin_R:qF(4,0,0,"XYZ"),Foot_L:qF(-4,0,0,"XYZ"),Foot_R:qF(-4,0,0,"XYZ"),WingRoot_L:qF(0,-14,0),WingRoot_R:qF(0,14,0)}},
+  flight:{pelvisY:4.5,rot:{Pelvis:qF(40,0,0),Spine:qF(-10,0,0),Chest:qF(-8,0,0),Head:qF(-24,0,0),Shoulder_L:qF(24,-12,22,"ZXY"),Shoulder_R:qF(24,12,-22,"ZXY"),Forearm_L:qF(-18,0,0,"XYZ"),Forearm_R:qF(-18,0,0,"XYZ"),Thigh_L:qF(14,0,4,"ZXY"),Thigh_R:qF(14,0,-4,"ZXY"),Shin_L:qF(14,0,0,"XYZ"),Shin_R:qF(14,0,0,"XYZ"),Foot_L:qF(28,0,0,"XYZ"),Foot_R:qF(28,0,0,"XYZ"),WingRoot_L:qF(10,-24,-10),WingRoot_R:qF(10,24,10)}},
+  folded:{pelvisY:3.92,rot:{Pelvis:qF(3,0,0),Spine:qF(3,0,0),Chest:qF(2,0,0),Head:qF(-5,0,0),Shoulder_L:qF(6,10,8,"ZXY"),Shoulder_R:qF(6,-10,-8,"ZXY"),Forearm_L:qF(-32,0,0,"XYZ"),Forearm_R:qF(-32,0,0,"XYZ"),Thigh_L:qF(0,4,4,"ZXY"),Thigh_R:qF(0,-4,-4,"ZXY"),Shin_L:qF(4,0,0,"XYZ"),Shin_R:qF(4,0,0,"XYZ"),Foot_L:qF(-4,0,0,"XYZ"),Foot_R:qF(-4,0,0,"XYZ"),WingRoot_L:qF(8,-56,18),WingRoot_R:qF(8,56,-18)}}
+};
+const state={style:"stark",pose:"hero",asm:"full",spreadDeg:0,slatDeg:14,explode:0,autoRotate:false};
+const badge=document.getElementById("shader-badge");
+function setStyle(k){
+  state.style=k;badge.textContent=k.toUpperCase();document.body.classList.toggle("light-mode",k==="blueprint");labFloor.visible=k!=="blueprint";
+  tracked.forEach(({mesh,role,keepMat})=>{mesh.material=k==="jarvis"?(keepMat?starkMats[role]:jarvisHoloMat):k==="blueprint"?blueprintHatchMat:k==="titanium"?(titaniumMats[role]||titaniumMats.crimson):(starkMats[role]||starkMats.crimson);});
+  edgeOverlays.forEach(l=>{l.visible=k==="jarvis"||k==="blueprint";l.material=k==="blueprint"?edgeInkMat:edgeHoloMat;});
+  halos.forEach(h=>{h.visible=k!=="blueprint";});
+}
+const cam={target:new THREE.Vector3(1.1,5.2,-0.3),dT:new THREE.Vector3(1.1,5.2,-0.3),th:0.34,ph:1.46,r:21.8,dTh:0.34,dPh:1.46,dR:21.8,drag:false,btn:0,lx:0,ly:0};
+const cPre={hero:[0.34,1.46,21.8,1.1,5.2,-0.3],bust:[0.24,1.44,6.4,0.35,6.15,0.2],wings:[0.42,1.42,15.5,0.8,7.2,-0.6],back:[2.84,1.46,20.5,-0.8,5.3,-0.4]};
+const setCam=k=>{const p=cPre[k]||cPre.hero;cam.dTh=p[0];cam.dPh=p[1];cam.dR=p[2];cam.dT.set(p[3],p[4],p[5]);};
+const dom=renderer.domElement;
+dom.addEventListener("contextmenu",e=>e.preventDefault());
+dom.addEventListener("pointerdown",e=>{cam.drag=true;cam.btn=e.button;cam.lx=e.clientX;cam.ly=e.clientY;dom.setPointerCapture(e.pointerId);});
+dom.addEventListener("pointermove",e=>{if(!cam.drag)return;const dx=e.clientX-cam.lx,dy=e.clientY-cam.ly;cam.lx=e.clientX;cam.ly=e.clientY;if(cam.btn===2||e.shiftKey){const s=cam.r*0.0014;cam.dT.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrix,0),-dx*s);cam.dT.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrix,1),dy*s);}else{cam.dTh-=dx*0.007;cam.dPh=Math.max(0.12,Math.min(Math.PI-0.12,cam.dPh-dy*0.007));}});
+dom.addEventListener("pointerup",e=>{cam.drag=false;try{dom.releasePointerCapture(e.pointerId);}catch(_){}});
+dom.addEventListener("wheel",e=>{e.preventDefault();cam.dR=Math.max(3.8,Math.min(34,cam.dR*(1+Math.sign(e.deltaY)*0.09)));},{passive:false});
+
+const toastEl=document.getElementById("toast");let tTm=null;
+const toast=m=>{toastEl.textContent=m;toastEl.style.opacity="1";toastEl.style.transform="translate(-50%,0)";clearTimeout(tTm);tTm=setTimeout(()=>{toastEl.style.opacity="0";toastEl.style.transform="translate(-50%,8px)";},2600);};
+document.querySelectorAll(".style-btn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".style-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");setStyle(b.dataset.style);}));
+document.querySelectorAll(".pose-btn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".pose-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.pose=b.dataset.pose;}));
+document.querySelectorAll(".asm-btn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".asm-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.asm=b.dataset.asm;bodyGroups.forEach(g=>g.visible=state.asm!=="wings");wingGroups.forEach(g=>g.visible=state.asm!=="suit");}));
+document.querySelectorAll(".cam-btn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cam-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");setCam(b.dataset.cam);}));
+const sSp=document.getElementById("slider-spread"),vSp=document.getElementById("val-spread");sSp.addEventListener("input",()=>{state.spreadDeg=+sSp.value;vSp.textContent=state.spreadDeg+"°";});
+const sSl=document.getElementById("slider-slats"),vSl=document.getElementById("val-slats");sSl.addEventListener("input",()=>{state.slatDeg=+sSl.value;vSl.textContent=state.slatDeg+"°";});
+const sEx=document.getElementById("slider-explode"),vEx=document.getElementById("val-explode");sEx.addEventListener("input",()=>{state.explode=+sEx.value/100;vEx.textContent=sEx.value+"%";});
+document.getElementById("chk-autorotate").addEventListener("change",e=>{state.autoRotate=e.target.checked;});
+const resetAll=()=>{state.spreadDeg=0;sSp.value=0;vSp.textContent="0°";state.slatDeg=14;sSl.value=14;vSl.textContent="14°";state.explode=0;sEx.value=0;vEx.textContent="0%";setCam("hero");};
+document.getElementById("btn-reset").addEventListener("click",resetAll);
+window.addEventListener("keydown",e=>{const k=e.key.toLowerCase(),sm={"1":"stark","2":"jarvis","3":"titanium","4":"blueprint"},pm={q:"hero",w:"flight",e:"folded"};if(sm[k])document.querySelector('.style-btn[data-style="'+sm[k]+'"]').click();else if(pm[k])document.querySelector('.pose-btn[data-pose="'+pm[k]+'"]').click();else if(k==="r")resetAll();});
+const pEl=document.getElementById("inspector-panel"),tLbl=document.getElementById("toggle-panel-label");let pOpen=window.innerWidth>=820;
+const syncP=()=>{pEl.style.opacity=pOpen?"1":"0";pEl.style.pointerEvents=pOpen?"auto":"none";pEl.style.transform=pOpen?"translateX(0)":"translateX(20px)";tLbl.textContent=pOpen?"Скрыть":"Панель";};syncP();
+document.getElementById("toggle-panel-btn").addEventListener("click",()=>{pOpen=!pOpen;syncP();});
+
+document.getElementById("btn-export-png").addEventListener("click",()=>{renderer.render(scene,camera);const a=document.createElement("a");a.href=renderer.domElement.toDataURL("image/png");a.download="aero_exo_stark_mk4_"+state.style+".png";document.body.appendChild(a);a.click();document.body.removeChild(a);toast("Рендер .PNG сохранён");});
+document.getElementById("btn-export-obj").addEventListener("click",()=>{suitRoot.updateMatrixWorld(true);const out=["# AERO-EXO STARK MK-IV",""];let vo=1;const v=new THREE.Vector3();tracked.forEach(({mesh})=>{let p=mesh;while(p){if(!p.visible)return;p=p.parent;}const pos=mesh.geometry.attributes.position;if(!pos)return;out.push("o "+mesh.name);for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);out.push("v "+v.x.toFixed(4)+" "+v.y.toFixed(4)+" "+v.z.toFixed(4));}const idx=mesh.geometry.index;if(idx)for(let i=0;i<idx.count;i+=3)out.push("f "+(idx.getX(i)+vo)+" "+(idx.getX(i+1)+vo)+" "+(idx.getX(i+2)+vo));else for(let i=0;i<pos.count;i+=3)out.push("f "+(i+vo)+" "+(i+1+vo)+" "+(i+2+vo));vo+=pos.count;});const u=URL.createObjectURL(new Blob([out.join("\n")],{type:"text/plain"}));const a=document.createElement("a");a.href=u;a.download="aero_exo_stark_mk4.obj";document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(u),1000);toast("3D .OBJ сохранён для Blender");});
+
+const clk=new THREE.Clock(),qD=new THREE.Quaternion(),qW=new THREE.Quaternion(),xL=new THREE.Vector3(1,0,0);
+function anim(){
+  requestAnimationFrame(anim);const dt=Math.min(0.05,clk.getDelta()),el=clk.elapsedTime;
+  jarvisHoloMat.uniforms.uTime.value=el;reactorLight.intensity=2.4+Math.sin(el*3)*0.45;reactorHalo.scale.setScalar(1.12+Math.sin(el*3)*0.06);
+  const tp=poses[state.pose]||poses.hero,sp=Math.min(1,dt*6.5);
+  rig.Pelvis.position.y+=(tp.pelvisY-rig.Pelvis.position.y)*sp;
+  const sR=D(state.spreadDeg);
+  Object.keys(tp.rot).forEach(j=>{const o=rig[j];if(!o)return;if(j==="WingRoot_L"||j==="WingRoot_R"){const s=j==="WingRoot_L"?1:-1;qW.setFromEuler(new THREE.Euler(0,-s*sR*0.55,-s*sR*0.45,"YXZ"));o.quaternion.slerp(tp.rot[j].clone().multiply(qW),sp);}else o.quaternion.slerp(tp.rot[j],sp);});
+  const slR=D(state.slatDeg+(state.pose==="flight"?14:0));for(let i=0;i<slats.length;i++){qD.setFromAxisAngle(xL,slR*slats[i].side);slats[i].innerMesh.quaternion.copy(slats[i].baseQuat).multiply(qD);}
+  const pS=(state.spreadDeg/30)*0.03;for(let i=0;i<pistons.length;i++)pistons[i].rod.position.copy(pistons[i].basePos).addScaledVector(pistons[i].axis,pS);
+  for(let i=0;i<explodable.length;i++){const e=explodable[i];e.obj.position.x+=(e.basePos.x+e.offsetVec.x*state.explode-e.obj.position.x)*0.14;e.obj.position.y+=(e.basePos.y+e.offsetVec.y*state.explode-e.obj.position.y)*0.14;e.obj.position.z+=(e.basePos.z+e.offsetVec.z*state.explode-e.obj.position.z)*0.14;}
+  if(state.autoRotate&&!cam.drag)cam.dTh+=dt*0.32;
+  cam.th+=(cam.dTh-cam.th)*0.12;cam.ph+=(cam.dPh-cam.ph)*0.12;cam.r+=(cam.dR-cam.r)*0.12;cam.target.lerp(cam.dT,0.12);
+  camera.position.set(cam.target.x+cam.r*Math.sin(cam.ph)*Math.sin(cam.th),cam.target.y+cam.r*Math.cos(cam.ph),cam.target.z+cam.r*Math.sin(cam.ph)*Math.cos(cam.th));
+  camera.lookAt(cam.target);renderer.render(scene,camera);
+}
+window.addEventListener("resize",()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+anim();
+})();
+</script>
+</body>
+</html>
