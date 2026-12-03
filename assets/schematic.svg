@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090e1a"/>
+    </linearGradient>
+    <pattern id="sGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38e8ff" stroke-width="0.5" opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" rx="10" fill="#060a12"/>
+  <rect width="1200" height="300" rx="10" fill="url(#sGrid)"/>
+  <rect x="10" y="10" width="1180" height="280" rx="8" fill="none" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="34" y="42" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="1.6">ARCHITECTURE PIPELINE // ZERO-ASSET PROCEDURAL 3D ENGINE</text>
+  <rect x="34" y="68" width="244" height="192" rx="8" fill="url(#cardBg)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="34" y="68" width="244" height="4" rx="2" fill="#b91c1c"/>
+  <text x="52" y="100" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">01. Sculpted Geometry</text>
+  <text x="52" y="128" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- LatheGeometry + SplineCurve</text>
+  <text x="52" y="150" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Gaussian brow &amp; jaw taper</text>
+  <text x="52" y="172" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Smoothstep Arc recess</text>
+  <text x="52" y="194" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Curve-locked wing bays</text>
+  <text x="52" y="236" fill="#d4a84f" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">ZERO EXTERNAL .GLB FILES</text>
+  <line x1="286" y1="164" x2="318" y2="164" stroke="#38e8ff" stroke-width="1.8"/>
+  <polygon points="324,164 314,158 314,170" fill="#38e8ff"/>
+  <rect x="330" y="68" width="244" height="192" rx="8" fill="url(#cardBg)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="330" y="68" width="244" height="4" rx="2" fill="#d4a84f"/>
+  <text x="348" y="100" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">02. Shaders &amp; PBR</text>
+  <text x="348" y="128" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Clearcoat 1.0 Crimson</text>
+  <text x="348" y="150" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Brushed Titanium-Gold</text>
+  <text x="348" y="172" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- J.A.R.V.I.S. Fresnel GLSL</text>
+  <text x="348" y="194" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- PMREM Car-Studio HDRI</text>
+  <text x="348" y="236" fill="#38e8ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">4 INSTANT RENDER MODES</text>
+  <line x1="582" y1="164" x2="614" y2="164" stroke="#38e8ff" stroke-width="1.8"/>
+  <polygon points="620,164 610,158 610,170" fill="#38e8ff"/>
+  <rect x="626" y="68" width="244" height="192" rx="8" fill="url(#cardBg)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="626" y="68" width="244" height="4" rx="2" fill="#38e8ff"/>
+  <text x="644" y="100" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">03. Hierarchical Rig</text>
+  <text x="644" y="128" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Pelvis -&gt; Spine -&gt; Chest</text>
+  <text x="644" y="150" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Quaternion.slerp poses</text>
+  <text x="644" y="172" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- 13 articulated louvers</text>
+  <text x="644" y="194" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Radial Lab Explode view</text>
+  <text x="644" y="236" fill="#38e8ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">60 FPS ZERO-CLIPPING RIG</text>
+  <line x1="878" y1="164" x2="910" y2="164" stroke="#38e8ff" stroke-width="1.8"/>
+  <polygon points="916,164 906,158 906,170" fill="#38e8ff"/>
+  <rect x="922" y="68" width="244" height="192" rx="8" fill="url(#cardBg)" stroke="#334155" stroke-width="1.2"/>
+  <rect x="922" y="68" width="244" height="4" rx="2" fill="#22c55e"/>
+  <text x="940" y="100" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">04. Practical Export</text>
+  <text x="940" y="128" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- HD .PNG viewport capture</text>
+  <text x="940" y="150" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Named-group 3D .OBJ</text>
+  <text x="940" y="172" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Direct Blender import</text>
+  <text x="940" y="194" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">- Static GitHub Pages ready</text>
+  <text x="940" y="236" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">SINGLE-FILE STATIC BUILD</text>
+</svg>
